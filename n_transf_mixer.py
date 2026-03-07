@@ -33,7 +33,7 @@ class TransformerMixer(nn.Module):
 
         self.n_agents = n_agents
         self.n_entities = global_n_entities  # 18
-        self.feat_dim = scheme['obs']['vshape']  # 13
+        self.feat_dim = scheme['obs']['vshape'] + 4 # 13
         self.emb_dim = mixer_emb  # 64
 
         # # === RNN相关参数 ===

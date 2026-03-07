@@ -198,12 +198,17 @@ class MultiFactoryEnv(gym.Env):
         self.container_level_history.append(container_level)
 
 
-    def gather_storage_status(self):
+    def gather_storage_status(self,return_name=False):
         storage_status = []
+        whs = []
         for f_name in self.factories:
             for w_name in Config.WAREHOUSES_UNDER_MONITOR[f_name]:
                 storage_status.append(self.factories[f_name].warehouses[w_name].get_storage_status())
-        return storage_status
+                whs.append(w_name)
+        if return_name:
+            return storage_status,whs
+        else:
+            return storage_status
 
 
     def get_machine_storage_obs(self, m_name, storage_status):

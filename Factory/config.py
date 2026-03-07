@@ -227,37 +227,34 @@ class Config:
     "machine_2-3-4": [0.00, 0,0,1 , 1,0 , 0.0], # 距离=0, 上游=2, 终点
 }
 
-TOPOLOGY_ENCODING = { # 第一维是到最终产品经过的machine数量/3，第二维是下游是否有machine，第三维是是否是跨工厂转运点
-    # Factory 1
-    "export_warehouse_1":   [0.67, 0.0, 1],  # 下游: 无（连lorry）
-    
-    # Factory 2  
-    "import_warehouse_1":   [0.67, 1.0, 1],  # 下游: machine_1-2
-    "out_warehouse_2":      [0.67, 1.0, 0.0],  # 下游: machine_1-2（注意不是2，是1-2用它）
-    "export_warehouse_2":   [0.67, 0.0, 1],  # 下游: 无
-    "export_warehouse_1-2": [0.33, 0.0, 1],  # 下游: 无
-    
-    # Factory 3
-    "out_warehouse_3a":     [0.33, 1.0, 0.0],  # 下游: machine_1-2-3
-    "out_warehouse_3b":     [0.67, 1.0, 0.0],  # 下游: machine_1-2-3 + machine_2-3（2个！）
-    "import_warehouse_1-2": [0.33, 1.0, 1],  # 下游: machine_1-2-3
-    "import_warehouse_2":   [0.67, 1.0, 1],  # 下游: machine_2-3
-    "export_warehouse_2-3": [0.33, 0.0, 1],  # 下游: 无
-    
-    # Factory 4
-    "out_warehouse_4":      [0.33, 1.0, 0.0],  # 下游: machine_2-3-4
-    "import_warehouse_2-3": [0.33, 1.0, 1],  # 下游: machine_2-3-4
+    TOPOLOGY_ENCODING = { # 第一维是到最终产品经过的machine数量/3，第二维是下游是否有machine，第三维是是否是跨工厂转运点
+        # Factory 1
+        "export_warehouse_1":   [0.67, 0.0, 1],  # 下游: 无（连lorry）
+        
+        # Factory 2  
+        "import_warehouse_1":   [0.67, 1.0, 1],  # 下游: machine_1-2
+        "out_warehouse_2":      [0.67, 1.0, 0.0],  # 下游: machine_1-2（注意不是2，是1-2用它）
+        "export_warehouse_2":   [0.67, 0.0, 1],  # 下游: 无
+        "export_warehouse_1-2": [0.33, 0.0, 1],  # 下游: 无
+        
+        # Factory 3
+        "out_warehouse_3a":     [0.33, 1.0, 0.0],  # 下游: machine_1-2-3
+        "out_warehouse_3b":     [0.67, 1.0, 0.0],  # 下游: machine_1-2-3 + machine_2-3（2个！）
+        "import_warehouse_1-2": [0.33, 1.0, 1],  # 下游: machine_1-2-3
+        "import_warehouse_2":   [0.67, 1.0, 1],  # 下游: machine_2-3
+        "export_warehouse_2-3": [0.33, 0.0, 1],  # 下游: 无
+        "out_warehouse_1-2-3":  [0, 0, 0],
+        
+        # Factory 4
+        "out_warehouse_4":      [0.33, 1.0, 0.0],  # 下游: machine_2-3-4
+        "import_warehouse_2-3": [0.33, 1.0, 1],  # 下游: machine_2-3-4
+        "out_warehouse_2-3-4" : [0, 0, 0],
+        "lorry_1": [0.67],    # factory_1 -> factory_2, 原料线
+        "lorry_2": [0.67],    # factory_2 -> factory_3, 中间转运
+        "lorry_1-2": [0.33],  # factory_2 -> factory_3, 合并后转运
+        "lorry_2-3": [0.33],  # factory_3 -> factory_4, 接近最终产品
+    }
 
-    "lorry_1": [0.67],    # factory_1 -> factory_2, 原料线
-    "lorry_2": [0.67],    # factory_2 -> factory_3, 中间转运
-    "lorry_1-2": [0.33],  # factory_2 -> factory_3, 合并后转运
-    "lorry_2-3": [0.33],  # factory_3 -> factory_4, 接近最终产品
-}
-
-# Lorry拓扑编码: [到终点的距离, 起点类型, 终点类型, 运输角色]
-# 起点/终点类型: 0=原料入口, 1=中间仓库, 2=最终产品
-# 运输角色: 0=原料供给线, 1=中间转运, 2=最终配送
-
-LORRY_TOPOLOGY_ENCODING = {
-
-}
+    # Lorry拓扑编码: [到终点的距离, 起点类型, 终点类型, 运输角色]
+    # 起点/终点类型: 0=原料入口, 1=中间仓库, 2=最终产品
+    # 运输角色: 0=原料供给线, 1=中间转运, 2=最终配送

@@ -1,0 +1,15 @@
+
+============================================================
+TransfQMix Visualization Summary - Timestep 500
+
+Action Distribution Summary:
+  Agent 0: 2 unique actions
+  Agent 1: 2 unique actions
+  Agent 2: 2 unique actions
+  Agent 3: 2 unique actions
+  Agent 4: 2 unique actions
+  Agent 5: 2 unique actions
+  Agent 6: 2 unique actions
+  Agent 7: 3 unique actions
+
+============================================================

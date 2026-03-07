@@ -28,11 +28,11 @@ class MultiFactoryAdapter:
 
         self.obs_entities = self.max_obs_entities
         self.obs_features = 13
-        # self.wh_emb_dim = len(Config.TOPOLOGY_ENCODING['export_warehouse_1'])
-        # self.lor_emb_dim = len(Config.TOPOLOGY_ENCODING['lorry_1'])
-        # self.obs_features += self.wh_emb_dim + self.lor_emb_dim
+        self.wh_emb_dim = len(Config.TOPOLOGY_ENCODING['export_warehouse_1'])
+        self.lor_emb_dim = len(Config.TOPOLOGY_ENCODING['lorry_1'])
+        self.obs_features += self.wh_emb_dim + self.lor_emb_dim
         self.state_entities = None  # 动态确定
-        self.state_features = 13
+        self.state_features = self.obs_features
         self.action_dim = len(Config.PRODUCTION_RATES)
 
     def reset(self):
@@ -66,6 +66,8 @@ class MultiFactoryAdapter:
             tp_len = len(tp_encoding)
             wh_cnt = len(Config.OBSERVATION_WAREHOUSE[m_name])
             lor_cnt = len(Config.OBSERVATION_LORRY[m_name])
+            wh_name = Config.OBSERVATION_WAREHOUSE[m_name]
+            lor_name = Config.OBSERVATION_LORRY[m_name]
             expect_len = 13 * wh_cnt + 2 * lor_cnt
             if len(agent_obs) != expect_len:
                 agent_obs = np.pad(agent_obs, (0, expect_len - len(agent_obs))) if len(
@@ -75,21 +77,36 @@ class MultiFactoryAdapter:
             obs_matrix[0, agent_idx, :wh_cnt, :13] = wh_feat
             obs_matrix[0, agent_idx, wh_cnt:wh_cnt + lor_cnt, :2] = lor_feat
             obs_matrix[0,agent_idx,-1,:tp_len] = tp_encoding
+            for i, wh in enumerate(wh_name):
+                wh_emb = np.array(Config.TOPOLOGY_ENCODING[wh])
+                obs_matrix[0,agent_idx,i,13:13+self.wh_emb_dim] = wh_emb
+            for i, lor in enumerate(lor_name):
+                lor_emb = np.array(Config.TOPOLOGY_ENCODING[lor])
+                obs_matrix[0,agent_idx,i+wh_cnt,13+self.wh_emb_dim:] = lor_emb
             # obs_matrix[0,agent_idx,:wh_cnt + lor_cnt,13+agent_idx] = 1
+
         return obs_matrix
 
     def _get_state(self):
         batch_size = 1
-        storage_status = self.env.gather_storage_status()
+        storage_status,wh_name = self.env.gather_storage_status(return_name=True)
         lorry_status = [lorry.get_operation_status() for _, lorry in self.env.lorries.items()]
+        lor_name = list(self.env.lorries.keys())
         n_wh, n_lor = len(storage_status), len(lorry_status)
         if self.state_entities is None or self.state_entities != n_wh + n_lor:
             self.state_entities = n_wh + n_lor
         state_matrix = np.zeros((batch_size, self.state_entities, self.state_features))
         for i, sts in enumerate(storage_status):
             state_matrix[0, i, :min(len(sts), 13)] = sts[:13]
+            wh = wh_name[i]
+            wh_emb = np.array(Config.TOPOLOGY_ENCODING[wh])
+            state_matrix[0, i, 13:13+self.wh_emb_dim] = wh_emb
         for i, sts in enumerate(lorry_status):
             state_matrix[0, n_wh + i, :min(len(sts), 13)] = sts[:13]
+            lor = lor_name[i]
+            lor_emb = np.array(Config.TOPOLOGY_ENCODING[lor])
+            state_matrix[0, n_wh + i, 13+self.wh_emb_dim:] = lor_emb
+            
         return state_matrix
 
 

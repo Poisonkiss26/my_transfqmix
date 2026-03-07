@@ -1,0 +1,20 @@
+
+============================================================
+TransfQMix Visualization Summary - Timestep 20500
+
+Action Distribution Summary:
+  Agent 0: 3 unique actions
+  Agent 1: 2 unique actions
+  Agent 2: 3 unique actions
+  Agent 3: 2 unique actions
+  Agent 4: 3 unique actions
+  Agent 5: 3 unique actions
+  Agent 6: 3 unique actions
+  Agent 7: 2 unique actions
+
+Gradient Summary:
+  Min gradient norm: 7.11e-05
+  Max gradient norm: 6.64e-01
+  Mean gradient norm: 3.11e-02
+
+============================================================

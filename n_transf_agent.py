@@ -14,7 +14,7 @@ class TransformerAgent(nn.Module):
         self.n_agents = n_agents  # 8
         self.n_entities = n_entities + 1 # 7 (最大实体数，含padding)
         self.n_actions = n_actions
-        self.feat_dim = scheme['obs']['vshape']  # 13
+        self.feat_dim = scheme['obs']['vshape'] + 4 # 13
         self.emb_dim = emb  # 64
         self.heads = heads
         self.depth = depth
