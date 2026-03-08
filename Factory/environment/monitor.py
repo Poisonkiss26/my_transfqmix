@@ -2,7 +2,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 from matplotlib.gridspec import GridSpec
-import seaborn as sns
 from collections import defaultdict
 
 class EnvironmentMonitor:

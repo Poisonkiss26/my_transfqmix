@@ -3,12 +3,13 @@ import random
 from collections import deque
 import logging
 import matplotlib.pyplot as plt
+import matplotlib
 import numpy as np
 from components.transforms import OneHot
 from config.config import *
 from runner import *
-import matplotlib
-matplotlib.use('agg')
+matplotlib.use('Agg')
+
 def log_gpu_memory():
     if torch.cuda.is_available():
         allocated = torch.cuda.memory_allocated() / 1024**3
@@ -58,7 +59,8 @@ if start_t_env > 0:
         print("Failed to load checkpoint, starting from scratch")
     with open(curve_path, 'rb') as f:
         curves = pickle.load(f)
-        loss_env, loss_list, reward_env, test_returns, test_revenue, test_sc, test_ec = curves
+        loss_env, loss_list, reward_env, test_returns, test_revenue, test_sc, test_ec, \
+            test_returns_stages, test_revenue_stages, test_sc_stages, test_ec_stages = curves
 
 while runner.t_env <= t_max + start_t_env:
     episode_batch = runner.run(test_mode=False, detail=True)
@@ -221,7 +223,7 @@ while runner.t_env <= t_max + start_t_env:
         buffer.save(buffer_path)
         print(f"  - Saved replay_buffer ({len(buffer)} episodes)")
         with open(curve_path, 'wb') as f:
-            pickle.dump([loss_env, loss_list, reward_env, test_returns, test_revenue, test_sc, test_ec], f)
+            pickle.dump([loss_env, loss_list, reward_env, test_returns, test_revenue, test_sc, test_ec, test_returns_stages, test_revenue_stages, test_sc_stages, test_ec_stages], f)
         
         
         
