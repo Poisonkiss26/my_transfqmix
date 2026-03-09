@@ -197,7 +197,7 @@ class TransfQMixVisualizer:
 
     def plot_attention_weights(self, layer_idx=0, head_idx=0, save=True):
         """绘制注意力权重热图"""
-        if self.mixer_attention_history is None:
+        if self.mixer_attention_history is None or len(self.mixer_attention_history) == 0:
             return
 
         n_layers_to_plot = self.mixer_attention_history.shape[0]  # 最多绘制6层

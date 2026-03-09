@@ -16,7 +16,7 @@ from adapter import MultiFactoryAdapter
 from Factory.environment.multi_factory_env import MultiFactoryEnv
 from config.config import *
 from n_transf_agent import TransformerAgent
-from n_transf_mixer import TransformerMixer
+from n_transf_mixer import TransformerMixer, MLPMixer
 import numpy as np
 import imageio
 import time
@@ -129,7 +129,7 @@ class Agent:
         # torch.manual_seed()
         self.policy_net = TransformerAgent().to(device)
         self.target_net = copy.deepcopy(self.policy_net).to(device)
-        self.policy_mixer = TransformerMixer().to(device)
+        self.policy_mixer = MLPMixer().to(device)
         self.target_mixer = copy.deepcopy(self.policy_mixer).to(device)
         # self.target_mixer = TransformerMixer().to(device)
         self.params = list(self.policy_net.parameters())
@@ -683,16 +683,15 @@ class EpisodeRunner:
                         hyper_weights = mac.policy_mixer.init_hidden().expand(batch_size, n_agents, -1)
 
                         # 运行Mixer并获取权重和注意力
-                        mixer_output, _, weight_info, attn = mac.policy_mixer(
+                        mixer_output, _, weight_info  = mac.policy_mixer(
                             chosen_action_qvals.to(device),
                             hidden_states.to(device),
                             hyper_weights.to(device),
                             state_t.to(device),
                             obs_t.to(device),
                             return_weights=True,
-                            return_attention=True
                         )
-
+                        attn=None
                         mixer_weights = weight_info
                         mixer_attn = attn  # 获取最后一层的注意力权重
 
