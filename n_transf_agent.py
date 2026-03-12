@@ -123,7 +123,26 @@ class TransformerAgent(nn.Module):
         else:
             return q.view(b, a, -1), h.view(b, a, -1)
 
-# class FCN(TransformerAgent):
-#     def __init__(self,factor=True):
-#         super(FCN, self).__init__()
-#     def forward(self, inputs, hidden_state, return_attention=False):
+
+class FCN(TransformerAgent):
+    def __init__(self,factor=True):
+        super(FCN, self).__init__()
+        self.hidden_dim = emb * heads
+        self.backend = nn.Sequential(
+            nn.Linear(self.n_entities*self.feat_dim, self.hidden_dim),
+            nn.ReLU(),
+            nn.Linear(self.hidden_dim,self.hidden_dim),
+            nn.ReLU(),
+            nn.Linear(self.hidden_dim, self.n_actions)
+        )
+    def forward(self, inputs, return_attention=False):
+        if inputs.dim() == 3:
+            # b, a, _ = inputs.size()
+            b = 1
+            a = inputs.size()[0]
+        else:
+            b, a, _, _ = inputs.size()
+        inputs = inputs.reshape(-1, self.n_entities, self.feat_dim)
+        inputs = inputs.reshape(-1, self.n_entities*self.feat_dim)
+        out = self.backend(inputs)
+        return out.view(b, a, -1)

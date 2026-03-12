@@ -490,7 +490,7 @@ class TransfQMixVisualizer:
 
     def plot_policy_attention(self, save=True):
         """绘制Policy网络每个智能体每层注意力权重 - 8行6列布局，共享colorbar"""
-        if self.policy_attention_history is None:
+        if self.policy_attention_history is None or len(self.policy_attention_history)==0:
             return
 
         n_agents = self.policy_attention_history.shape[1]  # 8

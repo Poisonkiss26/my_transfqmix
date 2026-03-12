@@ -15,7 +15,7 @@ from components.episode_buffer import EpisodeBatch
 from adapter import MultiFactoryAdapter
 from Factory.environment.multi_factory_env import MultiFactoryEnv
 from config.config import *
-from n_transf_agent import TransformerAgent
+from n_transf_agent import TransformerAgent, FCN
 from n_transf_mixer import TransformerMixer, MLPMixer
 import numpy as np
 import imageio
@@ -127,7 +127,7 @@ class ReplayBuffer:
 class Agent:
     def __init__(self):
         # torch.manual_seed()
-        self.policy_net = TransformerAgent().to(device)
+        self.policy_net = FCN().to(device)
         self.target_net = copy.deepcopy(self.policy_net).to(device)
         self.policy_mixer = MLPMixer().to(device)
         self.target_mixer = copy.deepcopy(self.policy_mixer).to(device)
@@ -162,9 +162,9 @@ class Agent:
             agent_inputs = ep_batch['obs'][:, t]
         else:
             agent_inputs = ep_batch['obs'][t]
-        agent_outs, self.hidden_states = model(agent_inputs, self.hidden_states)
+        agent_outs = model(agent_inputs)
         if return_hs:
-            return agent_outs, self.hidden_states
+            return agent_outs
         else:
             return agent_outs
 
@@ -218,19 +218,11 @@ class Agent:
             n_agents,
             n_actions
         ).to(device)
-        # initialize the hidden_sates of the agents
-        mac_hs = torch.zeros(
-            bs,
-            max_seq_length + 1,
-            n_agents,
-            emb  # embedding dimension
-        ).to(device)
         self.init_hidden(bs)
         for t in range(max_seq_length + 1):
-            agent_outs, hidden_states = self.forward(batch, train=True, t=t,
+            agent_outs = self.forward(batch, train=True, t=t,
                                                      return_hs=True)  # (batch_size, n_agents, n_actions)
             mac_out[:, t, :, :] = agent_outs
-            mac_hs[:, t, :, :] = hidden_states  # torch.Size([1, 500, 8])
         chosen_action_qvals_ = torch.gather(mac_out[:, :-1], dim=3, index=actions).squeeze(3)
         with torch.no_grad():
             self.target_net.train()
@@ -243,19 +235,10 @@ class Agent:
                 n_agents,
                 n_actions
             ).to(device)
-            # initialize the hidden_sates of the agents
-            target_mac_hs = torch.zeros(
-                bs,
-                max_seq_length + 1,
-                n_agents,
-                emb  # embedding dimension
-            ).to(device)
-            target_hidden_states = self.init_hidden(bs)
             for t in range(max_seq_length + 1):
-                target_agent_outs, target_hidden_states = self.forward(batch, net='target', train=True, t=t,
+                target_agent_outs = self.forward(batch, net='target', train=True, t=t,
                                                                        return_hs=True)
                 target_mac_out[:, t] = target_agent_outs
-                target_mac_hs[:, t] = target_hidden_states
 
             # Max over target Q-Values/ Double q learning -> consider only the qvals of the chosen actions
             mac_out_detach = mac_out.clone().detach()
@@ -265,13 +248,10 @@ class Agent:
                 3)  # (batch_size, max_seq_length, n_agents)
 
             # Calculate n-step Q-Learning targets
-            hyper_weights = self.target_mixer.init_hidden().expand(bs, n_agents, -1)
             target_max_qvals = torch.zeros(bs, max_seq_length + 1, 1).to(device)
             for t in range(max_seq_length + 1):
-                target_mixer_out, hyper_weights = self.target_mixer(
+                target_mixer_out = self.target_mixer(
                     target_max_qvals_[:, t].view(-1, 1, n_agents),  # (batch, 1, n_agents)
-                    target_mac_hs[:, t],
-                    hyper_weights,
                     batch["states"][:, t],  # [5,18,13]
                     batch["obs"][:, t]  # [5, 8, 7, 13]
                 )
@@ -282,13 +262,10 @@ class Agent:
                                               n_agents, gamma, td_lambda)  # rewards mask terminated [32, 25, 1]
 
         # Mixer
-        hyper_weights = self.policy_mixer.init_hidden().expand(bs, n_agents, -1)
         chosen_action_qvals = torch.zeros(bs, max_seq_length, 1).to(device)
         for t in range(max_seq_length):
-            mixer_out, hyper_weights = self.policy_mixer(
+            mixer_out = self.policy_mixer(
                 chosen_action_qvals_[:, t].view(-1, 1, n_agents),
-                mac_hs[:, t,].detach(),
-                hyper_weights,
                 batch["states"][:, t],
                 batch["obs"][:, t])
             chosen_action_qvals[:, t] = mixer_out.squeeze(-1)
@@ -657,9 +634,7 @@ class EpisodeRunner:
                     state_t = self.batch['states'][t:t+1]  # (1, global_n_entities, feat_dim)
 
                     # 运行agent获取Q值和注意力
-                    agent_qvals, hidden_states, agent_attn = mac.policy_net(
-                        obs_t, mac.hidden_states, return_attention=True
-                    )
+                    agent_qvals = mac.policy_net(obs_t)
 
                     # 获取动作（从batch中）
                     if 'actions' in self.batch and t < self.batch['actions'].shape[0]:
@@ -672,21 +647,15 @@ class EpisodeRunner:
 
                     # 只在第一个时间步获取Mixer权重和注意力（避免重复）
                     if t == num_steps_for_viz-1:
-                        policy_attn = agent_attn
                         # 准备Mixer输入
                         # 获取每个智能体选择的动作的Q值
                         actions_tensor = torch.tensor(actions).long().unsqueeze(0)  # (1, n_agents, 1)
                         chosen_action_qvals = torch.gather(agent_qvals.cpu(), dim=2, index=actions_tensor).squeeze(-1)
                         chosen_action_qvals = chosen_action_qvals.unsqueeze(1)  # (1, 1, n_agents)
 
-                        # 初始化hyper_weights
-                        hyper_weights = mac.policy_mixer.init_hidden().expand(batch_size, n_agents, -1)
-
                         # 运行Mixer并获取权重和注意力
-                        mixer_output, _, weight_info  = mac.policy_mixer(
+                        mixer_output, weight_info  = mac.policy_mixer(
                             chosen_action_qvals.to(device),
-                            hidden_states.to(device),
-                            hyper_weights.to(device),
                             state_t.to(device),
                             obs_t.to(device),
                             return_weights=True,
@@ -699,8 +668,6 @@ class EpisodeRunner:
                     test_actions.append(actions.flatten())  # (n_agents,)
                     test_qvals.append(agent_qvals.squeeze(0).cpu().numpy())  # (n_agents, n_actions)
 
-                    # 更新hidden states
-                    mac.hidden_states = hidden_states
 
             # 转换为numpy数组
             test_actions = np.array(test_actions)  # (num_steps, n_agents)

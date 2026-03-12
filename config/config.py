@@ -39,7 +39,7 @@ explore_episodes = round((1 - finish)/delta)
 max_seq_length = 500
 visual_steps = 50
 # sub_folder = f'/scratch/e1520555/transfqmix/negate_mixerweight_260223'
-sub_folder = f'checkpoints/mixer_MLP_gradient_clip_1_260309'
+sub_folder = f'checkpoints/QMix_gradient_clip_1_260312'
 checkpoint_dir = os.path.join(sub_folder,'training_state')  # 保存目录
 if not os.path.exists(sub_folder):
     os.makedirs(sub_folder)
